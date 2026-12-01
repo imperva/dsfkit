@@ -44,9 +44,6 @@ resource "aws_instance" "dsf_base_instance" {
   root_block_device {
     volume_size = local.root_volume_size
     encrypted   = var.ebs_details.encrypted
-    # Tag only the root volume here. volume_tags would also apply to the attached data volume,
-    # which sets its own Name tag, and the two would overwrite each other on every apply.
-    tags = merge(var.tags, { Name = var.name })
   }
   iam_instance_profile = local.instance_profile
   network_interface {
@@ -61,6 +58,14 @@ resource "aws_instance" "dsf_base_instance" {
     http_tokens   = "required"
   }
   tags = merge(var.tags, { Name = var.name })
+  # volume_tags are sent with RunInstances, so the root volume is tagged at creation
+  # (required where policies deny creating untagged volumes)
+  volume_tags = merge(var.tags, { Name = var.name })
+  lifecycle {
+    # After creation, volume_tags would also apply to the attached data volume, which sets its own Name tag,
+    # and the two would overwrite each other on every apply
+    ignore_changes = [volume_tags]
+  }
 }
 
 resource "aws_volume_attachment" "ebs_att" {
