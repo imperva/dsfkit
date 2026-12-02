@@ -20,12 +20,6 @@ on:
 
     # defining secrets here is required since this yml is referenced by nightly_manager.yml
     secrets:
-      # Deprecated and unused: AWS access is via OIDC (assumed role) now. Kept optional so callers that still
-      # pass them (pinned to @master/@dev) don't break until they are updated.
-      AWS_ACCESS_KEY_ID:
-        required: false
-      AWS_SECRET_ACCESS_KEY:
-        required: false
       SLACK_WEBHOOK_URL:
         required: true
       DAM_LICENSE:
