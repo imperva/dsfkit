@@ -12,6 +12,9 @@ jobs:
 
   master_single_account:
     uses: imperva/dsfkit/.github/workflows/sonar_single_account_cli.yml@master
+    permissions:
+      contents: read
+      id-token: write
     with:
       branch: master
     secrets:
@@ -23,6 +26,9 @@ jobs:
 
   master_multi_account:
     uses: imperva/dsfkit/.github/workflows/sonar_multi_account_cli.yml@master
+    permissions:
+      contents: read
+      id-token: write
     with:
       branch: master
     secrets:
@@ -36,6 +42,9 @@ jobs:
 
   master_dsf_single_account:
     uses: imperva/dsfkit/.github/workflows/dsf_single_account_cli.yml@master
+    permissions:
+      contents: read
+      id-token: write
     with:
       branch: master
     secrets:
@@ -84,6 +93,9 @@ jobs:
 
   master_dsf_poc_azure:
     uses: imperva/dsfkit/.github/workflows/dsf_poc_cli_azure.yml@master
+    permissions:
+      contents: read
+      id-token: write
     with:
       use_modules_from_terraform_registry: true
       explicit_ref: master
@@ -97,6 +109,9 @@ jobs:
 
   dev_dsf_poc_azure:
     uses: imperva/dsfkit/.github/workflows/dsf_poc_cli_azure.yml@dev
+    permissions:
+      contents: read
+      id-token: write
     with:
       use_modules_from_terraform_registry: false
       explicit_ref: dev
@@ -110,6 +125,9 @@ jobs:
 
   master_sonar_upgrade:
     uses: imperva/dsfkit/.github/workflows/sonar_upgrade.yml@master
+    permissions:
+      contents: read
+      id-token: write
     with:
       use_modules_from_terraform_registry: true
       explicit_ref: master
@@ -122,6 +140,9 @@ jobs:
 
   dev_sonar_upgrade:
     uses: imperva/dsfkit/.github/workflows/sonar_upgrade.yml@dev
+    permissions:
+      contents: read
+      id-token: write
     with:
       use_modules_from_terraform_registry: false
       explicit_ref: dev

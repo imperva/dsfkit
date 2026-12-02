@@ -12,10 +12,12 @@ on:
 
     # defining secrets here is required since this yml is referenced by nightly_manager.yml
     secrets:
+      # Deprecated and unused: AWS access is via OIDC (assumed role) now. Kept optional so callers that still
+      # pass them (pinned to @master/@dev) don't break until they are updated.
       AWS_ACCESS_KEY_ID_STAGE:
-        required: true
+        required: false
       AWS_SECRET_ACCESS_KEY_STAGE:
-        required: true
+        required: false
       SLACK_WEBHOOK_URL:
         required: true
       JUMP_SERVER_KEY:
@@ -38,8 +40,6 @@ env:
   TF_CLI_ARGS: "-no-color"
   TF_INPUT: 0
   TF_VAR_gw_count: 1
-  AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID_STAGE }}
-  AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY_STAGE }}
   JUMP_SERVER_KEY: ${{ secrets.JUMP_SERVER_KEY }}
   AWS_REGION: ap-southeast-1
   TF_WORKSPACE: sonar_single_account_cli
@@ -47,6 +47,7 @@ env:
 
 permissions:
   contents: read
+  id-token: write # request the GitHub OIDC token used to assume the AWS role
 
 jobs:
   terraform:
@@ -78,6 +79,14 @@ jobs:
         uses: actions/checkout@v3
         with:
           ref: ${{ inputs.branch }}
+
+      # This workflow works in the stage account only. Temporary credentials via GitHub OIDC (no long-lived keys).
+      - name: Configure AWS credentials (assume role) - stage
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN_STAGE }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-duration-seconds: 43200
 
       - name: Setup jq
         uses: sergeysova/jq-action@v2

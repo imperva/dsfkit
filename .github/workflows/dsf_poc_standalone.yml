@@ -37,6 +37,9 @@ jobs:
 
   dsf_poc_azure:
     uses: imperva/dsfkit/.github/workflows/dsf_poc_cli_azure.yml@master
+    permissions:
+      contents: read
+      id-token: write
     with:
       use_modules_from_terraform_registry: true
       explicit_ref: ${{ github.ref }}

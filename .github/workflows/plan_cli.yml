@@ -10,10 +10,6 @@ on:
         required: true
         type: string
     secrets:
-      AWS_ACCESS_KEY_ID_STAGE:
-        required: true
-      AWS_SECRET_ACCESS_KEY_STAGE:
-        required: true
       ARM_CLIENT_SECRET:
         required: true
       DAM_LICENSE:
@@ -138,7 +134,18 @@ jobs:
         run: |
           echo "${{ secrets.DAM_LICENSE }}" | base64 -d > ${{ matrix.example }}/license.mprv
               
-      # Temporary credentials via GitHub OIDC (no long-lived keys). Exported as AWS_* env vars for the rest of the job.
+      # Temporary credentials via GitHub OIDC (no long-lived keys). Each call overwrites the AWS_* env vars, so the
+      # stage role (only needed by the multi-account examples, via the innostage profile) goes first and the main
+      # role goes last, which makes the main account the default for the rest of the job.
+      - name: Configure AWS credentials (assume role) - stage
+        id: aws_stage
+        if: contains(matrix.name, 'single account') || contains(matrix.name, 'multi account')
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN_STAGE }}
+          aws-region: ${{ env.AWS_REGION }}
+          output-credentials: true
+
       - name: Configure AWS credentials (assume role)
         id: aws_role
         uses: aws-actions/configure-aws-credentials@v4
@@ -158,8 +165,9 @@ jobs:
       - name: Configure AWS credentials - innostage
         if: contains(matrix.name, 'single account') || contains(matrix.name, 'multi account')
         run: |
-          aws configure set aws_access_key_id ${{ secrets.AWS_ACCESS_KEY_ID_STAGE }} --profile innostage
-          aws configure set aws_secret_access_key ${{ secrets.AWS_SECRET_ACCESS_KEY_STAGE }} --profile innostage
+          aws configure set aws_access_key_id ${{ steps.aws_stage.outputs.aws-access-key-id }} --profile innostage
+          aws configure set aws_secret_access_key ${{ steps.aws_stage.outputs.aws-secret-access-key }} --profile innostage
+          aws configure set aws_session_token ${{ steps.aws_stage.outputs.aws-session-token }} --profile innostage
 
       - name: Get AWS credentials
         run: |
