@@ -19,14 +19,15 @@ on:
 jobs:
   dsf_poc_cli:
     uses: imperva/dsfkit/.github/workflows/dsf_poc_cli.yml@master
+    permissions:
+      contents: read
+      id-token: write
     with:
       use_modules_from_terraform_registry: true
       explicit_ref: ${{ github.ref }}
       deployment_type: ${{ github.event.inputs.deployment_type }}
       version: ${{ github.event.inputs.version }}
     secrets:
-      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
       DAM_LICENSE: ${{ secrets.DAM_LICENSE }}
       ALLOWED_SSH_CIDRS: ${{vars.ALLOWED_SSH_CIDRS }}
@@ -34,14 +35,15 @@ jobs:
 
   dsf_poc_azure:
     uses: imperva/dsfkit/.github/workflows/dsf_poc_cli_azure.yml@master
+    permissions:
+      contents: read
+      id-token: write
     with:
       use_modules_from_terraform_registry: true
       explicit_ref: ${{ github.ref }}
       deployment_type: ${{ github.event.inputs.deployment_type }}
       product_full_version: ${{ github.event.inputs.version }}
     secrets:
-      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       ARM_CLIENT_SECRET: ${{ secrets.ARM_CLIENT_SECRET }}
       SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
       DAM_LICENSE: ${{ secrets.DAM_LICENSE }}

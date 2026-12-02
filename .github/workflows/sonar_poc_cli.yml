@@ -10,10 +10,6 @@ on:
         required: true
         type: string
     secrets:
-        AWS_ACCESS_KEY_ID:
-            required: true
-        AWS_SECRET_ACCESS_KEY:
-            required: true
         SLACK_WEBHOOK_URL:
             required: true
         ALLOWED_SSH_CIDRS:
@@ -57,8 +53,6 @@ env:
   TF_INPUT: 0
   TF_VAR_gw_count: 1
   TF_VAR_allowed_ssh_cidrs: ${{ vars.ALLOWED_SSH_CIDRS }}
-  AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-  AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
   DESTROY_DELAY_SECONDS: 1800
   TF_VAR_additional_tags: ${{ vars.DEPLOYMENT_TAGS }}
   TF_VAR_dns_zone_domain: ${{ vars.DNS_ZONE_DOMAIN }}
@@ -67,6 +61,7 @@ env:
 
 permissions:
   contents: read
+  id-token: write # request the GitHub OIDC token used to assume the AWS role
 
 jobs:
   terraform:
@@ -115,6 +110,15 @@ jobs:
       uses: actions/checkout@v3
       with:
         ref: ${{ env.REF }}
+
+    # Temporary credentials via GitHub OIDC (no long-lived keys). Exported as AWS_* env vars for the rest of the job.
+    # The duration covers a full apply + destroy; it must be <= the role's maximum session duration.
+    - name: Configure AWS credentials (assume role)
+      uses: aws-actions/configure-aws-credentials@v4
+      with:
+        role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+        aws-region: ${{ env.AWS_REGION }}
+        role-duration-seconds: 43200
 
     - name: Change the modules source to local
       if: ${{ inputs.use_modules_from_terraform_registry == false }}
