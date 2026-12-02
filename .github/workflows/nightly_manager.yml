@@ -50,6 +50,9 @@ jobs:
 
   master_dsf_poc:
     uses: imperva/dsfkit/.github/workflows/dsf_poc_cli.yml@master
+    permissions:
+      contents: read
+      id-token: write
     with:
       use_modules_from_terraform_registry: true
       explicit_ref: master
@@ -64,6 +67,9 @@ jobs:
 
   dev_dsf_poc:
     uses: imperva/dsfkit/.github/workflows/dsf_poc_cli.yml@dev
+    permissions:
+      contents: read
+      id-token: write
     with:
       use_modules_from_terraform_registry: false
       explicit_ref: dev
