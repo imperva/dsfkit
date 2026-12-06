@@ -12,14 +12,6 @@ on:
 
     # defining secrets here is required since this yml is referenced by nightly_manager.yml
     secrets:
-      AWS_ACCESS_KEY_ID:
-        required: true
-      AWS_SECRET_ACCESS_KEY:
-        required: true
-      AWS_ACCESS_KEY_ID_STAGE:
-        required: true
-      AWS_SECRET_ACCESS_KEY_STAGE:
-        required: true
       SLACK_WEBHOOK_URL:
         required: true
       JUMP_SERVER_KEY:
@@ -77,10 +69,6 @@ env:
   TF_VAR_gw_count: 1
   EXAMPLE_DIR: ./examples/aws/installation/dsf_single_account_deployment
   AWS_REGION: ap-southeast-1
-  AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-  AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-  AWS_ACCESS_KEY_ID_STAGE: ${{ secrets.AWS_ACCESS_KEY_ID_STAGE }}
-  AWS_SECRET_ACCESS_KEY_STAGE: ${{ secrets.AWS_SECRET_ACCESS_KEY_STAGE }}
   JUMP_SERVER_KEY: ${{ secrets.JUMP_SERVER_KEY }}
   AWS_KEY_PATH: "jump_server_key.cer"
   DESTROY_DELAY_SECONDS: 1800
@@ -88,6 +76,7 @@ env:
 
 permissions:
   contents: read
+  id-token: write # request the GitHub OIDC token used to assume the AWS roles
 
 jobs:
   terraform:
@@ -104,6 +93,25 @@ jobs:
       uses: actions/checkout@v3
       with:
         ref: ${{ inputs.branch }}
+
+    # Temporary credentials via GitHub OIDC (no long-lived keys). Each call overwrites the AWS_* env vars, so the
+    # stage role goes first (its credentials are passed explicitly where needed) and the main role goes last, which
+    # makes the main account the default for the rest of the job (Terraform backend, etc.).
+    - name: Configure AWS credentials (assume role) - stage
+      id: aws_stage
+      uses: aws-actions/configure-aws-credentials@v4
+      with:
+        role-to-assume: ${{ vars.AWS_ROLE_ARN_STAGE }}
+        aws-region: ${{ env.AWS_REGION }}
+        role-duration-seconds: 43200
+        output-credentials: true
+
+    - name: Configure AWS credentials (assume role) - main
+      uses: aws-actions/configure-aws-credentials@v4
+      with:
+        role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+        aws-region: ${{ env.AWS_REGION }}
+        role-duration-seconds: 43200
 
     - name: Change the modules source to local
       run: |
@@ -147,8 +155,9 @@ jobs:
 
     - name: Add Profile Credentials to ~/.aws/credentials
       run: |
-        aws configure set aws_access_key_id ${{ secrets.AWS_ACCESS_KEY_ID_STAGE }} --profile ${{ vars.STAGE_PROFILE_NAME }}
-        aws configure set aws_secret_access_key ${{ secrets.AWS_SECRET_ACCESS_KEY_STAGE }} --profile ${{ vars.STAGE_PROFILE_NAME }}
+        aws configure set aws_access_key_id ${{ steps.aws_stage.outputs.aws-access-key-id }} --profile ${{ vars.STAGE_PROFILE_NAME }}
+        aws configure set aws_secret_access_key ${{ steps.aws_stage.outputs.aws-secret-access-key }} --profile ${{ vars.STAGE_PROFILE_NAME }}
+        aws configure set aws_session_token ${{ steps.aws_stage.outputs.aws-session-token }} --profile ${{ vars.STAGE_PROFILE_NAME }}
 
     - name: Get The Public IP
       run: echo curr_ip=$(curl -s https://ipinfo.io/ip) >> $GITHUB_ENV
@@ -156,8 +165,10 @@ jobs:
     - name: Set IP in AWS Security Group
       env:
         AWS_REGION: ap-southeast-1
-        AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID_STAGE }}
-        AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY_STAGE }}
+        AWS_DEFAULT_REGION: ap-southeast-1
+        AWS_ACCESS_KEY_ID: ${{ steps.aws_stage.outputs.aws-access-key-id }}
+        AWS_SECRET_ACCESS_KEY: ${{ steps.aws_stage.outputs.aws-secret-access-key }}
+        AWS_SESSION_TOKEN: ${{ steps.aws_stage.outputs.aws-session-token }}
       run: |
         aws_sg=$(aws ec2 authorize-security-group-ingress --group-id ${{ vars.JUMP_SERVER_SG_ID }} --protocol tcp --port 22 --cidr $curr_ip/32)
         echo sg_id=$(echo $aws_sg | jq '.SecurityGroupRules[0].SecurityGroupRuleId') >> $GITHUB_ENV
@@ -167,8 +178,10 @@ jobs:
     - name: Set IP in AWS Security Group - Sydney
       env:
         AWS_REGION: ap-southeast-2
-        AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID_STAGE }}
-        AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY_STAGE }}
+        AWS_DEFAULT_REGION: ap-southeast-2
+        AWS_ACCESS_KEY_ID: ${{ steps.aws_stage.outputs.aws-access-key-id }}
+        AWS_SECRET_ACCESS_KEY: ${{ steps.aws_stage.outputs.aws-secret-access-key }}
+        AWS_SESSION_TOKEN: ${{ steps.aws_stage.outputs.aws-session-token }}
       run: |
         aws_sg_for_sydney=$(aws ec2 authorize-security-group-ingress --group-id ${{ vars.SYDNEY_SG_ID }} --protocol tcp --port 0-65535 --cidr $curr_ip/32)
         echo sg_id_for_sydney=$(echo $aws_sg_for_sydney | jq '.SecurityGroupRules[0].SecurityGroupRuleId') >> $GITHUB_ENV
@@ -295,8 +308,10 @@ jobs:
     - name: Delete Security Group
       env:
         AWS_REGION: ap-southeast-1
-        AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID_STAGE }}
-        AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY_STAGE }}
+        AWS_DEFAULT_REGION: ap-southeast-1
+        AWS_ACCESS_KEY_ID: ${{ steps.aws_stage.outputs.aws-access-key-id }}
+        AWS_SECRET_ACCESS_KEY: ${{ steps.aws_stage.outputs.aws-secret-access-key }}
+        AWS_SESSION_TOKEN: ${{ steps.aws_stage.outputs.aws-session-token }}
       if: always()
       run: |
         aws ec2 revoke-security-group-ingress --group-id ${{ vars.JUMP_SERVER_SG_ID }} --security-group-rule-ids ${{ env.sg_id }}
@@ -305,8 +320,10 @@ jobs:
     - name: Delete Security Group - Sydney
       env:
         AWS_REGION: ap-southeast-2
-        AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID_STAGE }}
-        AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY_STAGE }}
+        AWS_DEFAULT_REGION: ap-southeast-2
+        AWS_ACCESS_KEY_ID: ${{ steps.aws_stage.outputs.aws-access-key-id }}
+        AWS_SECRET_ACCESS_KEY: ${{ steps.aws_stage.outputs.aws-secret-access-key }}
+        AWS_SESSION_TOKEN: ${{ steps.aws_stage.outputs.aws-session-token }}
       if: always()
       run: |
         aws ec2 revoke-security-group-ingress --group-id ${{ vars.SYDNEY_SG_ID }} --security-group-rule-ids ${{ env.sg_id_for_sydney }}

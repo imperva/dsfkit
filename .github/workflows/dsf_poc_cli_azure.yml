@@ -19,10 +19,6 @@ on:
         required: false
 
     secrets:
-      AWS_ACCESS_KEY_ID:
-        required: true
-      AWS_SECRET_ACCESS_KEY:
-        required: true
       SLACK_WEBHOOK_URL:
         required: true
       ARM_CLIENT_SECRET:
@@ -75,8 +71,6 @@ on:
 env:
   TF_CLI_ARGS: "-no-color"
   TF_INPUT: 0
-  AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }} # aws creds are needed for s3 backend
-  AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
   ARM_SUBSCRIPTION_ID: ${{ vars.ARM_SUBSCRIPTION_ID }}
   ARM_CLIENT_ID: ${{ vars.ARM_CLIENT_ID }}
   ARM_TENANT_ID: ${{ vars.ARM_TENANT_ID }}
@@ -84,6 +78,7 @@ env:
   DESTROY_DELAY_SECONDS: 1800
 permissions:
   contents: read
+  id-token: write # request the GitHub OIDC token used to assume the AWS role
 
 jobs:
   prepare-matrix:
@@ -165,6 +160,14 @@ jobs:
       uses: actions/checkout@v3
       with:
         ref: ${{ env.REF }}
+
+    # AWS is only needed for the S3 state backend (us-east-1). Temporary credentials via GitHub OIDC.
+    - name: Configure AWS credentials (assume role)
+      uses: aws-actions/configure-aws-credentials@v4
+      with:
+        role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+        aws-region: us-east-1
+        role-duration-seconds: 43200
 
     - name: Change the modules source to local
       if: ${{ inputs.use_modules_from_terraform_registry == false }}
