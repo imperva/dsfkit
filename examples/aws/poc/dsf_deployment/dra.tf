@@ -26,6 +26,8 @@ module "dra_admin" {
   depends_on = [
     module.vpc
   ]
+
+  instance_profile_name = var.instance_profile_name
 }
 
 module "dra_analytics" {
@@ -49,4 +51,6 @@ module "dra_analytics" {
   depends_on = [
     module.vpc
   ]
+
+  instance_profile_name = var.instance_profile_name
 }

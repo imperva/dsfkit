@@ -66,6 +66,8 @@ module "hub_main" {
   depends_on = [
     module.vpc
   ]
+
+  instance_profile_name = var.instance_profile_name
 }
 
 module "hub_dr" {
@@ -99,6 +101,8 @@ module "hub_dr" {
   depends_on = [
     module.vpc
   ]
+
+  instance_profile_name = var.instance_profile_name
 }
 
 module "hub_hadr" {
@@ -149,6 +153,8 @@ module "agentless_gw_main" {
   depends_on = [
     module.vpc
   ]
+
+  instance_profile_name = var.instance_profile_name
 }
 
 module "agentless_gw_dr" {
@@ -184,6 +190,8 @@ module "agentless_gw_dr" {
   depends_on = [
     module.vpc,
   ]
+
+  instance_profile_name = var.instance_profile_name
 }
 
 module "agentless_gw_hadr" {

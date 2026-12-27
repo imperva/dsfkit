@@ -40,7 +40,7 @@ locals {
         "Action" : [
           "kms:Decrypt"
         ],
-        "Resource" : "${aws_kms_key.password_kms.arn}"
+        "Resource" : local.kms_key_arn
       }
     ]
   })

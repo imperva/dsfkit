@@ -37,6 +37,9 @@ module "mx" {
   depends_on = [
     module.vpc
   ]
+
+  instance_profile_name = var.instance_profile_name
+  kms_key_arn           = var.dam_kms_key_arn
 }
 
 module "agent_gw" {
@@ -63,6 +66,9 @@ module "agent_gw" {
   depends_on = [
     module.vpc
   ]
+
+  instance_profile_name = var.instance_profile_name
+  kms_key_arn           = var.dam_kms_key_arn
 }
 
 module "agent_gw_cluster_setup" {
