@@ -669,6 +669,7 @@ The following table lists the _latest_ DSF Kit releases, their release date and 
         1. Added support for Terraform versions up to 1.16.x.
         <br/>2. Added support for RHEL 9 in the CTE/DDC agent module and the PoC example (new `rhel_major_version` / `cte_ddc_agents_linux_rhel_version` variables, default remains RHEL 8).
         <br/>3. Improvements and bug fixes.
+        <br/>4. Added internal support for DRA version 15.5. Set the variable ‘dra_version’ to 15.5 to use it.
      </td>  
   </tr>
   
@@ -879,7 +880,7 @@ On Azure, only versions published in the DAM v14 LTS Azure Marketplace offer (im
 
   </tr>
   <tr>
-    <td>DRA</td><td>4.17.0.10</td><td>4.11.0.10 - 15.4.0.10</td>
+    <td>DRA</td><td>4.17.0.10</td><td>4.11.0.10 - 15.5.0.10</td>
   </tr>
   </tr>
   <tr>
