@@ -543,3 +543,21 @@ variable "dns_route53_zone_id" {
   default     = null
   description = "Route53 hosted zone ID for the dns_zone_domain. Required for auto-creating CNAME records."
 }
+
+variable "instance_profile_name" {
+  type        = string
+  default     = null
+  description = "Name of an existing IAM instance profile to attach to the DSF nodes (DSF Hub, Agentless Gateway, MX, Agent Gateway, DRA). If null, an IAM role and an instance profile are created for each node, which requires permissions to create IAM roles. The profile's role must have the permissions of all these nodes, see the README. The simulation databases still create IAM resources, so to deploy without permissions to create them, also set simulation_db_types_for_agent and simulation_db_types_for_agentless to []."
+}
+
+variable "dam_kms_key_arn" {
+  type        = string
+  default     = null
+  description = "ARN of an existing KMS key for encrypting the MX and Agent Gateway passwords in the instances' user data. It must be a symmetric key in the deployment region. If null, a new key is created for each node, which requires permissions to create KMS keys. When instance_profile_name is set, its role must be allowed to decrypt (kms:Decrypt) with this key, otherwise the MX and Agent Gateways never become ready."
+}
+
+variable "manage_vpc_default_resources" {
+  type        = bool
+  default     = true
+  description = "Whether the created VPC's default security group, network ACL and route table are tagged and managed by Terraform. Set to false when the deploying AWS user may only tag resources it creates."
+}

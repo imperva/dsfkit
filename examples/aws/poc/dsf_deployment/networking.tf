@@ -30,7 +30,12 @@ module "vpc" {
   public_subnets  = var.public_subnets
 
   map_public_ip_on_launch = true
-  tags                    = local.tags
+
+  manage_default_security_group = var.manage_vpc_default_resources
+  manage_default_network_acl    = var.manage_vpc_default_resources
+  manage_default_route_table    = var.manage_vpc_default_resources
+
+  tags = local.tags
 }
 
 data "aws_subnet" "hub" {

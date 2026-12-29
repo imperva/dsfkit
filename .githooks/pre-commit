@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Blocks a commit that contains secrets: passwords, tokens, access keys, private keys, or files
+# that usually hold them. It checks only the staged changes. Values are never printed.
+#
+# Turn it on once in every clone:
+#   brew install gitleaks          (other systems: https://github.com/gitleaks/gitleaks#installing)
+#   git config core.hooksPath .githooks
+#
+# False alarm? Add the comment gitleaks:allow at the end of that line, or an allowlist entry in
+# .gitleaks.toml, so reviewers can see it.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+files=$(git -c core.quotepath=off diff --cached --name-only --diff-filter=ACMR |
+  grep -iE '\.tfvars(\.(json|backup|bak|tmp|old|orig|[0-9]+))?$|\.(tfstate|pem|key|p12|pfx|mprv|log)$|\.tfstate\.|(^|/)(backend\.hcl|\.env|credentials|id_rsa|id_ed25519)$|(^|/)ssh_keys/|_ssh_key$|\.tfbackend$|accessKeys\.csv$' || true)
+if [ -n "$files" ]; then
+  echo "Commit blocked: these files usually contain secrets and must not be committed:" >&2
+  echo "$files" | sed 's/^/  /' >&2
+  echo "Unstage them with: git restore --staged <file>" >&2
+  exit 1
+fi
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "Commit blocked: gitleaks is not installed, so secrets can't be checked. Run: brew install gitleaks" >&2
+  exit 1
+fi
+if ! gitleaks git --pre-commit --staged --redact=100 --no-banner --verbose --config .gitleaks.toml . >&2; then
+  echo "Commit blocked: a secret was found (details above, value hidden). Remove it and stage the file again." >&2
+  exit 1
+fi

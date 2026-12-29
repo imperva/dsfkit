@@ -1,0 +1,23 @@
+# Secret scanning rules for the pre-commit hook in .githooks/pre-commit
+title = "secret scanning"
+
+[extend]
+useDefault = true
+
+# The default rules miss short passwords, which Terraform files often contain
+[[rules]]
+id = "hardcoded-secret-assignment"
+description = "Password, token or key with a literal value"
+regex = '''(?i)[\w-]*(?:password|passwd|secret|token|access_key|private_key)["']?\s*[:=]\s*["']([^"'\s]{7,})["']'''
+secretGroup = 1
+keywords = ["password", "passwd", "secret", "token", "access_key", "private_key"]
+
+[[rules.allowlists]]
+# The last regex skips references rather than values: ${...}, {{...}}, $ENV_VAR, $(command) and <name>.
+# A literal password that merely contains $, <, { or } is still reported.
+description = "Placeholders and references"
+regexTarget = "secret"
+regexes = [
+  '''(?i:placeholder|example|change-?me|your[-_]|x{4,}|\*{3,}|\.\.\.)''',
+  '''\$\{|\{\{|^\$[A-Z_][A-Z0-9_]*$|^\$\(.+\)$|^<[^<>]+>$''',
+]
