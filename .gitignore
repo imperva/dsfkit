@@ -21,6 +21,7 @@ hub_token
 myip-default
 .idea
 *.mprv
+*.log
 __pycache__/
 upgrade_status.json
 .coverage
