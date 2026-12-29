@@ -670,7 +670,8 @@ The following table lists the _latest_ DSF Kit releases, their release date and 
         <br/>2. Added support for RHEL 9 in the CTE/DDC agent module and the PoC example (new `rhel_major_version` / `cte_ddc_agents_linux_rhel_version` variables, default remains RHEL 8).
         <br/>3. Added support for deploying the AWS PoC example (dsf_deployment) with restricted AWS permissions, using an existing IAM instance profile and KMS key. Set the 'instance_profile_name', 'dam_kms_key_arn' and 'manage_vpc_default_resources' variables to use it. The simulation databases must be disabled in this mode, see the example's README.
         <br/>4. Added the 'kms_key_arn' variable to the AWS MX and Agent Gateway modules, for using an existing KMS key.
-        <br/>5. Improvements and bug fixes.
+        <br/>5. Added internal support for DRA version 15.5. Set the variable ‘dra_version’ to 15.5 to use it.
+        <br/>6. Improvements and bug fixes.
      </td>  
   </tr>
   
@@ -881,7 +882,7 @@ On Azure, only versions published in the DAM v14 LTS Azure Marketplace offer (im
 
   </tr>
   <tr>
-    <td>DRA</td><td>4.17.0.10</td><td>4.11.0.10 - 15.4.0.10</td>
+    <td>DRA</td><td>4.17.0.10</td><td>4.11.0.10 - 15.5.0.10</td>
   </tr>
   </tr>
   <tr>
