@@ -86,6 +86,7 @@ module "mx" {
   user_data_commands          = local.user_data_commands
   iam_actions                 = local.iam_actions
   instance_profile_name       = var.instance_profile_name
+  kms_key_arn                 = var.kms_key_arn
   key_pair                    = var.key_pair
   attach_persistent_public_ip = var.attach_persistent_public_ip
   instance_readiness_params = {

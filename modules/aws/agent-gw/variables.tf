@@ -106,6 +106,16 @@ variable "instance_profile_name" {
   description = "Instance profile to assign to the instance. Keep empty if you wish to create a new IAM role and profile"
 }
 
+variable "kms_key_arn" {
+  type        = string
+  default     = null
+  description = "ARN of an existing symmetric KMS key for encrypting the passwords in the instance's user data. If null, a new key is created. When instance_profile_name is set, its role must be allowed to decrypt with this key."
+  validation {
+    condition     = var.kms_key_arn == null || can(regex("^arn:[^:]+:kms:[^:]+:\\d{12}:key/", var.kms_key_arn))
+    error_message = "Must be a KMS key ARN, for example arn:aws:kms:us-west-1:123456789012:key/1234abcd-12ab-34cd-56ef-1234567890ab"
+  }
+}
+
 variable "mx_password" {
   type        = string
   description = "MX password"
