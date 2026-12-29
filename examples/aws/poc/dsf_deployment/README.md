@@ -143,6 +143,39 @@ dns_route53_zone_id  = "Z0123456789ABCDEFGHIJ"
 
 When DNS is configured, all outputs (SSH commands, web console URLs) will automatically use the DNS hostnames instead of the raw AWS public DNS names.
 
+### Restricted AWS Permissions (Optional)
+
+By default, the deployment creates IAM roles, instance profiles and KMS keys. If the deploying AWS user isn't allowed to create them, use existing ones:
+
+- `instance_profile_name`: Name of an existing instance profile to attach to the DSF Hub, Agentless Gateways, MX, Agent Gateways and DRA servers.
+- `dam_kms_key_arn`: ARN of an existing symmetric KMS key, in the deployment region, for encrypting the MX and Agent Gateway passwords in the instances' user data.
+- `manage_vpc_default_resources`: Set to `false` if the user may only tag resources it creates. Relevant only when a new VPC is created.
+
+```hcl
+instance_profile_name             = "my-dsf-instance-profile"
+dam_kms_key_arn                   = "arn:aws:kms:us-east-1:123456789012:key/1234abcd-12ab-34cd-56ef-1234567890ab"
+manage_vpc_default_resources      = false
+simulation_db_types_for_agent     = []
+simulation_db_types_for_agentless = []
+```
+
+**The simulation databases must be disabled** as shown above. They create their own IAM roles and policies even when `instance_profile_name` is set, and onboarding an agentless database attaches a policy to the Agentless Gateway's role, which in this case is the existing role you provided. For the same reason, leave `create_fam_classification_integration_resources` disabled.
+
+The same instance profile is attached to all the nodes, so its role must be assumable by `ec2.amazonaws.com` and have the permissions of every node you deploy:
+
+| Nodes | Required permissions |
+|---|---|
+| DSF Hub, Agentless Gateway | `secretsmanager:GetSecretValue` on the deployment's secrets, `s3:GetObject` on the DSF installation bucket |
+| MX | `ec2:DescribeInstances`, `kms:Decrypt` on the key |
+| Agent Gateway | `kms:Decrypt` on the key, and the EC2, ELB, RDS and S3 actions listed in the samples |
+| DRA Admin, DRA Analytics | `secretsmanager:GetSecretValue` on the deployment's secrets |
+
+The secrets are created during the deployment and their names start with the deployment name, so grant access by prefix, for example `arn:aws:secretsmanager:*:123456789012:secret:imperva-dsf-*`. For the full lists, see the [DSF instances permissions samples](https://github.com/imperva/dsfkit/tree/1.7.37/dsf_instances_permissions_samples).
+
+The deploying user needs `iam:GetInstanceProfile` on the instance profile, `iam:PassRole` on its role, and `kms:Encrypt` on the key.
+
+If a permission is missing from the instance profile's role, `terraform plan` succeeds, but the deployment fails later, when the node doesn't become ready.
+
 ## Default Example
 To perform the default deployment, run the following command:
 
